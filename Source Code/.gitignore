@@ -1,0 +1,34 @@
+node_modules/
+node_modules.*/
+.env
+.env.*
+!.env.example
+!.env.test.example
+# Never commit local CA/server private material. The public CA asset under
+# mobile/assets/certs/ is intentionally tracked for the Android EAS build.
+backend/certs/*.key
+backend/certs/*.crt
+backend/certs/*.pfx
+backend/certs/*.p12
+backend/certs/*.csr
+backend/certs/*.srl
+backend/certs/private/
+docs/DEMO_ACCOUNTS.local.md
+.expo/
+dist/
+build-output/
+coverage/
+*.log
+*.tmp
+*.temp
+*.bak
+*.old
+*.backup
+logs/
+backend/backups/
+*-verify-output.log
+*-verify-error.log
+node_modules.install-failed-*/
+node_modules.failed-*/
+package-lock.failed-*.json
+package-lock.pre-*.json
