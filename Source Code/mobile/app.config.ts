@@ -1,15 +1,9 @@
 import type { ExpoConfig } from 'expo/config';
 
 const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-
-function parsedApiUrl(value: string | undefined): URL | undefined {
-  try { return value ? new URL(value) : undefined; } catch { return undefined; }
-}
-
-const parsedUrl = parsedApiUrl(apiUrl);
-if (!parsedUrl || parsedUrl.protocol !== 'https:') {
-  throw new Error('EXPO_PUBLIC_API_URL must be a valid HTTPS URL for the SeniorLearn assessment APK.');
-}
+// EAS discovers this dynamic config before it downloads the profile's remote
+// environment. The Android plugin performs the required HTTPS/CA validation
+// later during native prebuild, once that production environment is available.
 
 const config: ExpoConfig = {
   name: 'SeniorLearn', slug: 'seniorlearn', version: '1.0.0', scheme: 'seniorlearn',

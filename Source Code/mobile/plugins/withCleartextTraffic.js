@@ -6,6 +6,13 @@ const path = require('node:path');
 // Android still performs normal chain, date and hostname/IP-SAN validation.
 module.exports = function withSeniorLearnHttps(config) {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+  // EAS reads app config once before downloading the selected environment.
+  // Defer native changes during that discovery pass; an actual EAS build still
+  // fails closed if its production environment did not provide the URL.
+  if (!apiUrl) {
+    if (process.env.EAS_BUILD) throw new Error('EXPO_PUBLIC_API_URL is required for the Android assessment build.');
+    return config;
+  }
   let parsed;
   try { parsed = new URL(apiUrl); } catch { throw new Error('EXPO_PUBLIC_API_URL must be a valid HTTPS URL.'); }
   if (parsed.protocol !== 'https:') throw new Error('The Android assessment build requires an HTTPS EXPO_PUBLIC_API_URL.');
