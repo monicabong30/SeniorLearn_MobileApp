@@ -44,6 +44,14 @@ async function main() {
   const uri = required(mongodbUri, 'MONGODB_URI');
   required(process.env.JWT_SECRET, 'JWT_SECRET');
   const server = createServer(tlsOptions(), app);
+  server.once('error', error => {
+    if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error(`Unable to start: ${host}:${port} is already in use. Stop the existing server or set PORT to an available port.`);
+    } else {
+      console.error('HTTPS server failed to start:', error);
+    }
+    process.exit(1);
+  });
   server.listen(port, host, () => console.log(`SeniorLearn HTTPS API listening on https://${host}:${port}`));
   // Keep health/readiness available while Atlas recovers; API routes are gated.
   void startDatabase(uri).catch(error => console.error('MongoDB initial connection failed:', error instanceof Error ? error.message : error));

@@ -130,15 +130,15 @@ export default function Login() {
   );
 }
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
+  page: { flex: 1, minWidth: 0, width: "100%", maxWidth: "100%", backgroundColor: colors.background },
   scroll: {
     flexGrow: 1,
+    minWidth: 0,
+    maxWidth: "100%",
     justifyContent: "center",
     padding: space.xxl,
     gap: space.hero,
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
+    alignSelf: "stretch",
   },
   hero: { gap: space.sm },
   brandRow: { flexDirection: "row", alignItems: "center", gap: space.md },
@@ -146,6 +146,7 @@ const s = StyleSheet.create({
   brand: { ...type.display, color: colors.primary },
   tagline: { ...type.body, color: colors.textSecondary },
   form: {
+    alignSelf: "stretch",
     gap: space.lg,
     backgroundColor: colors.surface,
     padding: space.xxl,

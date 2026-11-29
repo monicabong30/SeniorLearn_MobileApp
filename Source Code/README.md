@@ -127,6 +127,8 @@ if (-not (Test-Path $OpenSsl)) { throw 'OpenSSL was not found. Install Git for W
 
 For Expo Web, import `mobile/assets/certs/seniorlearn-local-ca.crt` into the operating system or browser trusted root certification authorities store before using the HTTPS API. Do not bypass browser certificate warnings.
 
+For browser clients, set `CLIENT_ORIGIN` in `backend/.env` to the exact Expo Web origin or origins (including scheme and port), separated by commas. For example, use `https://localhost:8081` locally and replace the example LAN host with the current machine address when Expo Web is served over the LAN. The API automatically allows its own HTTPS origin so Swagger UI at `/api-docs` can execute requests. It does not accept wildcard origins.
+
 If Windows Firewall blocks the device, allow inbound TCP port `4000` on the Private profile (or allow Node.js on Private networks). Do not disable the firewall globally.
 
 ## 6. Seed Demo Database

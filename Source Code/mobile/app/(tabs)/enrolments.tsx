@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -22,11 +23,28 @@ import { LoadingIndicator } from "../../src/components/LoadingIndicator";
 import { colors, space, type } from "../../src/theme/tokens";
 import { ScaledText as Text } from "../../src/components/ScaledText";
 import { MonthYearWheelPicker } from "../../src/components/MonthYearWheelPicker";
+import { exportEnrolments, type EnrollmentExportResult } from "../../src/lib/localExport";
 
 type Section = "Upcoming" | "Calendar" | "History";
 type HistoryFilter = "All" | "Completed" | "Cancelled";
 const label = (value: string) =>
   value === "ACTIVE" ? "Enrolled" : value === "CANCELLED" ? "Cancelled" : value;
+
+// Keep the private export focused on learning records, never account credentials or session data.
+const exportRecord = (item: any) => ({
+  id: item._id,
+  status: item.status,
+  enrolledAt: item.enrolledAt ?? item.createdAt,
+  class: item.class ? {
+    id: item.class._id,
+    title: item.class.title,
+    startsAt: item.class.startsAt,
+    endsAt: item.class.endsAt,
+    delivery: item.class.delivery,
+    address: item.class.address,
+    status: item.class.status,
+  } : null,
+});
 
 export default function Enrolments() {
   const [rows, setRows] = useState<any[]>([]);
@@ -41,6 +59,9 @@ export default function Enrolments() {
   const [refreshing, setRefreshing] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportResult, setExportResult] = useState<EnrollmentExportResult | null>(null);
+  const [exportError, setExportError] = useState("");
   const load = async () => {
     try {
       setLoadError("");
@@ -73,6 +94,18 @@ export default function Enrolments() {
   });
   const cells = monthCells(month);
   const selectedRows = selected ? enrolmentsOnDay(rows, selected) : [];
+  const runExport = async () => {
+    if (exporting) return;
+    try {
+      setExportError("");
+      setExporting(true);
+      setExportResult(await exportEnrolments(rows.map(exportRecord)));
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : "Unable to export enrolments.");
+    } finally {
+      setExporting(false);
+    }
+  };
   const cards = (items: any[]) =>
     items.map((item) => {
       const c = item.class;
@@ -173,10 +206,7 @@ export default function Enrolments() {
         keyExtractor={(value) => value}
         ListHeaderComponent={
           <>
-            <PageTitle
-              title="My learning"
-              subtitle="Your enrolled classes and learning history."
-            />
+            <View style={s.titleRow}><View style={s.titleCopy}><PageTitle title="My learning" subtitle="Your enrolled classes and learning history." /></View><Pressable accessibilityRole="button" accessibilityLabel="Export enrolments" accessibilityHint="Saves and verifies your enrolment records on this device" accessibilityState={{ disabled: exporting }} disabled={exporting} hitSlop={8} onPress={() => void runExport()} style={({ pressed }) => [s.exportButton, pressed && !exporting && s.exportPressed, exporting && s.exportDisabled]}><Ionicons accessible={false} name="download-outline" size={24} color={colors.primary} /></Pressable></View>
             <View style={s.segments}>
               {(["Upcoming", "Calendar", "History"] as Section[]).map(
                 (value) => (
@@ -209,12 +239,20 @@ export default function Enrolments() {
         }
       />
       <MonthYearWheelPicker visible={picker} month={month.getMonth()} year={month.getFullYear()} minYear={today.getFullYear() - 10} maxYear={today.getFullYear() + 10} onDismiss={() => setPicker(false)} onDone={(nextMonth, nextYear) => { setMonth(new Date(nextYear, nextMonth, 1)); setSelected(null); setPicker(false); }} />
+      <Modal transparent visible={!!exportResult || !!exportError} animationType="fade" onRequestClose={() => { if (!exporting) { setExportResult(null); setExportError(""); } }}>
+        <View style={s.exportOverlay}><Card style={s.exportDialog}>{exportResult ? <><View style={s.successIcon}><Ionicons accessible={false} name="checkmark" size={32} color="#fff" /></View><Text accessibilityRole="header" style={s.exportTitle}>Export successful</Text><Text style={s.exportDetail}>{exportResult.filename}</Text><Text style={s.exportDetail}>{exportResult.recordCount} {exportResult.recordCount === 1 ? "record" : "records"} exported</Text><Text style={s.verified}>File verification: Passed</Text><Text style={s.delivery}>{exportResult.deliveryMessage}</Text><AppButton label="Done" onPress={() => setExportResult(null)} /></> : <><View style={s.errorIcon}><Ionicons accessible={false} name="close" size={32} color="#fff" /></View><Text accessibilityRole="header" style={s.exportTitle}>Export failed</Text><Text accessibilityRole="alert" style={s.exportError}>{exportError}</Text><AppButton label="Retry" loading={exporting} disabled={exporting} onPress={() => void runExport()} /><AppButton label="Back" variant="outline" disabled={exporting} onPress={() => setExportError("")} /></>}</Card></View>
+      </Modal>
     </>
   );
 }
 const s = StyleSheet.create({
   page: { backgroundColor: colors.background },
   list: { padding: space.lg, gap: space.md },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  titleCopy: { flex: 1 },
+  exportButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, marginTop: 2 },
+  exportPressed: { backgroundColor: colors.secondary },
+  exportDisabled: { opacity: 0.5 },
   segments: {
     flexDirection: "row",
     backgroundColor: "#e8eff5",
@@ -291,4 +329,13 @@ const s = StyleSheet.create({
   },
   optionText: { fontSize: 18, color: colors.text },
   close: { alignItems: "center", minHeight: 44, justifyContent: "center" },
+  exportOverlay: { flex: 1, justifyContent: "center", padding: space.lg, backgroundColor: "rgba(0,0,0,.35)" },
+  exportDialog: { alignSelf: "center", width: "100%", maxWidth: 500, alignItems: "center", gap: space.md },
+  successIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: colors.success },
+  errorIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: colors.error },
+  exportTitle: { ...type.section, color: colors.text, textAlign: "center" },
+  exportDetail: { ...type.body, color: colors.text, textAlign: "center" },
+  verified: { ...type.body, color: colors.success, fontWeight: "700" },
+  delivery: { ...type.secondary, color: colors.textSecondary, textAlign: "center" },
+  exportError: { ...type.body, color: colors.error, textAlign: "center" },
 });
